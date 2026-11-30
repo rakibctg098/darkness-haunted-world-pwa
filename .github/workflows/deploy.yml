@@ -19,6 +19,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
 
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,32 +33,32 @@ jobs:
       - name: Extract game ZIP
         run: |
           set -e
+
           ZIP_FILE="Darkness-Haunted-World-Ultimate-Horror-Upgrade.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
-            echo "ZIP file not found: $ZIP_FILE"
+            echo "ZIP file not found"
             exit 1
           fi
 
           mkdir -p staging dist
+
           unzip -q "$ZIP_FILE" -d staging
 
           INDEX_FILE=$(find staging -type f -name index.html | head -n 1)
 
           if [ -z "$INDEX_FILE" ]; then
-            echo "index.html not found in ZIP"
+            echo "index.html not found"
             exit 1
           fi
 
           GAME_DIR=$(dirname "$INDEX_FILE")
+
           cp -a "$GAME_DIR"/. dist/
 
-          if [ ! -f dist/index.html ]; then
-            echo "Deployment index.html missing"
-            exit 1
-          fi
+          test -f dist/index.html
 
-          echo "Game files extracted successfully"
+          echo "Game extracted successfully"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
@@ -62,4 +66,5 @@ jobs:
           path: dist
 
       - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v4
